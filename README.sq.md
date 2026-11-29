@@ -85,9 +85,10 @@ npm run dev
 
 Shto një PC në rrjetin shembull dhe lëre platformën ta konfigurojë.
 
-1. **Devices → + Add device** – Name `PC5`, Hostname `PC5`, Type `PC`, **Save**.
-2. **Network Topology** – tërhiq një kabllo nga një pikë e lirë sipër `Switch2` te një pikë e `PC5`
-   (pajisja e re del në mes të hartës). Aplikacioni pyet *Trunk link?*: zgjidh **Cancel** (access).
+1. **Network Topology** – kliko **V** lart në hartë dhe tërhiq një **PC** në hartë, pranë `Switch2`.
+   Quhet `PC` dhe ende nuk ka hostname: kliko dy herë mbi të, vendos Name `PC5` dhe Hostname `PC5`, **Save**.
+2. **Network Topology** – tërhiq një kabllo nga një pikë e lirë sipër `Switch2` te një pikë e `PC5`.
+   Aplikacioni pyet *Trunk link?*: zgjidh **Cancel** (access).
 3. **Smart Auto Config** – zgjidh **OSPF + BGP** dhe kliko **🏠 Configure local networks + DHCP**.
    `PC5` merr adresë në `192.168.1.0/24`, me gateway `192.168.1.1`.
 4. **Network Topology** – poshtë hartës, te **Packet test**, zgjidh Source `PC5`, Destination `PC1.1` dhe kliko **Send**.
@@ -104,7 +105,7 @@ Për të filluar me një rrjet të vogël (R1, SW1, PC1, PC2) ose bosh, vendos `
 | Faqja | Çfarë mund të bësh |
 |---|---|
 | **Dashboard** | Numri i pajisjeve, online / offline, VLAN-et · të gjitha adresat (*Network Addressing*) · veprimet e fundit |
-| **Network Topology** | Vizato rrjetin · Packet test · Ping test |
+| **Network Topology** | Vizato rrjetin · shto pajisje nga shiriti i pajisjeve · Packet test · Ping test |
 | **Devices** | Shto, ndrysho, fshi dhe kërko pajisje · **Ping** (online / offline) · **Config** (IOS i gjeneruar) · **DHCP** (adresë për një PC) |
 | **Smart Auto Config** | Konfiguro tërë rrjetin me një buton |
 | **Manual Config** | Konfiguro vetë një router ose switch |
@@ -117,14 +118,18 @@ Butoni **☀️ Light / 🌙 Dark** lart e ndryshon pamjen.
 
 | Veprimi | Rezultati |
 |---|---|
+| **V** lart në hartë | hap ose mbyll shiritin e pajisjeve |
+| Tërhiq një pajisje nga shiriti në hartë (ose klikoje) | e shton aty, me emrin e llojit (`Router`, `PC` …), pa hostname |
 | Tërhiq një pajisje | e lëviz |
 | Tërhiq nga pika te pika | shton një kabllo |
 | Mbaje mausin 1 sekondë mbi një pajisje | tregon interfejsat, linkun, VLAN-in dhe IP-në |
 | Klikim i dyfishtë mbi një pajisje | hap *Edit device* |
+| Klikim i djathtë mbi një pajisje | **Edit**, ose **Delete** (pyet më parë; fshihen edhe kabllot e saj) |
 | Klikim i dyfishtë mbi një kabllo (ose ✕) | e fshin |
 | **Hide / Show Interfaces** | fsheh ose shfaq emrat e porteve mbi kabllo |
 
 Kabllo e kaltër = **access**, kabllo portokalli = **trunk**. Kablloja mes routerave dhe / ose switch-eve është gjithmonë access.
+Jepi pajisjes së re një hostname para se ta kopjosh konfigurimin e saj: IOS e kërkon.
 
 ![Informacioni i pajisjes në hartë](documentation/screenshots/device-info.png)
 
@@ -336,7 +341,7 @@ backend/
 frontend/src/
   pages/                Login, Register, Dashboard, Topology, Devices,
                         SmartConfiguration, ManualConfiguration, Logs
-  components/           TopologyCanvas, DeviceNode, ConnectionLine, DeviceTooltip,
+  components/           TopologyCanvas, DevicePalette, DeviceMenu, DeviceNode, ConnectionLine, DeviceTooltip,
                         PacketTest, PacketEnvelope, PingTest, DeviceForm,
                         DeviceTable, ThemeToggle, …
   services/api.js       të gjitha thirrjet te backend-i
@@ -455,5 +460,5 @@ Ky është prototip i temës për lab, **jo për prodhim**:
 ## 14. Kufizimet dhe puna e ardhshme
 
 - Smart Auto Config nuk e dërgon konfigurimin te pajisjet; përdor kopjo dhe ngjit, ose Manual Config me SSH.
-- Packet test dhe Ping test nuk kontrollojnë VLAN-et as protokollet e routing-ut.
+- Packet test dhe Ping test do të kontrollojnë edhe VLAN-et dhe protokollet e routing-ut (OSPF / BGP).
 - Ende nuk përfshihen: editor ACL, STP i avancuar, RIP, backup dhe restore i konfigurimit, role përdoruesish, monitorim i drejtpërdrejtë.

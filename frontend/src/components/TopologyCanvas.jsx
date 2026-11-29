@@ -1,12 +1,15 @@
-import { useCallback, useEffect, useMemo, useRef } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import ReactFlow, {
-  Background, Controls, MiniMap, Panel, addEdge, useEdgesState, useNodesState,
+  Background, Controls, MiniMap, Panel, ReactFlowProvider, addEdge, useEdgesState, useNodesState,
+  useReactFlow,
 } from 'reactflow'
 import 'reactflow/dist/style.css'
-import { TopologyAPI } from '../services/api'
+import { DeviceAPI, TopologyAPI } from '../services/api'
 import ConnectionLine from './ConnectionLine'
+import DevicePalette, { DEVICE_DRAG_TYPE, PALETTE } from './DevicePalette'
 import DeviceNode, { PORTS } from './DeviceNode'
+import DeviceMenu from './DeviceMenu'
 import { useDeviceTooltip } from './DeviceTooltip'
 import PacketEnvelope from './PacketEnvelope'
 
@@ -57,7 +60,11 @@ function toEdge(e, nodeById) {
 
 /** picking/onPick: clicks choose packet-test devices; trip/onTripDone: the
  *  envelope to animate; notice: text shown on top of the map. */
-export default function TopologyCanvas({
+export default function TopologyCanvas(props) {
+  return <ReactFlowProvider><Canvas {...props} /></ReactFlowProvider>
+}
+
+function Canvas({
   onGraphChange, picking = false, onPick, trip, onTripDone, notice, showInterfaces = true,
 }) {
   const [nodes, setNodes, onNodesChange] = useNodesState([])
@@ -65,10 +72,24 @@ export default function TopologyCanvas({
   const edgeTypes = useMemo(() => ({ connection: ConnectionLine }), [])
   const nodeTypes = useMemo(() => ({ device: DeviceNode }), [])
 
-  const { handlers: hoverHandlers, tooltip } = useDeviceTooltip(picking)
+  // right-click menu of a device: { id, name, x, y } | null
+  const [menu, setMenu] = useState(null)
+  const closeMenu = useCallback(() => setMenu(null), [])
+  const { handlers: hoverHandlers, tooltip } = useDeviceTooltip(picking || !!menu)
   const navigate = useNavigate()
   const reloadRef = useRef(null)
   const typeById = useRef(new Map())   // device id -> device type, for new cables
+  const { screenToFlowPosition } = useReactFlow()
+  const wrapper = useRef(null)
+
+  // the device bar (V opens / closes it); the choice is remembered in this browser
+  const [paletteOpen, setPaletteOpen] = useState(() => {
+    try { return localStorage.getItem('devicePalette') === 'open' } catch { return false }
+  })
+  const togglePalette = () => {
+    try { localStorage.setItem('devicePalette', paletteOpen ? 'closed' : 'open') } catch { /* storage blocked */ }
+    setPaletteOpen(!paletteOpen)
+  }
 
   const removeById = useCallback(async (edgeId, meta = {}) => {
     const a = meta.a || '?'
@@ -147,6 +168,41 @@ export default function TopologyCanvas({
     }
   }, [setEdges, reload])
 
+  // a device from the bar lands, centred, where it is dropped, named after its
+  // type (Router, Switch, PC ...) and without a hostname - double-click to change
+  const addDevice = useCallback(async (type, point) => {
+    const item = PALETTE.find((p) => p.type === type)
+    if (!item) return
+    let at = point
+    if (!at) {      // clicked: the middle of what is on screen
+      const r = wrapper.current.getBoundingClientRect()
+      at = { x: r.left + r.width / 2, y: r.top + r.height / 2 }
+    }
+    const pos = screenToFlowPosition(at)
+    try {
+      await DeviceAPI.create({
+        name: item.label, hostname: '', device_type: type,
+        pos_x: Math.round(pos.x - 65), pos_y: Math.round(pos.y - 28),
+      })
+      reload()
+    } catch (e) {
+      alert(e.response?.data?.detail || 'Could not add the device')
+    }
+  }, [screenToFlowPosition, reload])
+
+  const onDragOver = useCallback((e) => {
+    if (!e.dataTransfer.types.includes(DEVICE_DRAG_TYPE)) return
+    e.preventDefault()
+    e.dataTransfer.dropEffect = 'copy'
+  }, [])
+
+  const onDrop = useCallback((e) => {
+    const type = e.dataTransfer.getData(DEVICE_DRAG_TYPE)
+    if (!type) return
+    e.preventDefault()
+    addDevice(type, { x: e.clientX, y: e.clientY })
+  }, [addDevice])
+
   const onNodeDragStop = useCallback((_, node) => {
     TopologyAPI.move(Number(node.id), node.position.x, node.position.y)
   }, [])
@@ -165,6 +221,22 @@ export default function TopologyCanvas({
     navigate(`/devices?edit=${node.id}`)
   }, [navigate, picking])
 
+  const onNodeContextMenu = useCallback((e, node) => {
+    e.preventDefault()
+    setMenu({ id: node.id, name: node.data?.name, x: e.clientX, y: e.clientY })
+  }, [])
+
+  const deleteDevice = async () => {
+    const { id } = menu
+    setMenu(null)
+    try {
+      await DeviceAPI.remove(Number(id))
+      reload()
+    } catch (e) {
+      alert(e.response?.data?.detail || 'Could not delete the device')
+    }
+  }
+
   const onEdgesDelete = useCallback((deleted) => {
     deleted.forEach((e) => TopologyAPI.removeLink(Number(e.id)).catch(() => {}))
   }, [])
@@ -176,13 +248,14 @@ export default function TopologyCanvas({
   }, [removeById])
 
   return (
-    <div style={{ height: '70vh', border: '1px solid var(--border)', borderRadius: 12 }}>
+    <div ref={wrapper} style={{ height: '70vh', border: '1px solid var(--border)', borderRadius: 12 }}>
       <ReactFlow
         nodes={nodes} edges={edges}
         onNodesChange={onNodesChange} onEdgesChange={onEdgesChange}
         onConnect={onConnect} onNodeDragStop={onNodeDragStop} onEdgesDelete={onEdgesDelete}
         onEdgeDoubleClick={onEdgeDoubleClick} onNodeDoubleClick={onNodeDoubleClick}
         onNodeClick={onNodeClick} zoomOnDoubleClick={false} {...hoverHandlers}
+        onDragOver={onDragOver} onDrop={onDrop} onNodeContextMenu={onNodeContextMenu}
         className={`${picking ? 'picking' : ''} ${showInterfaces ? '' : 'hide-interfaces'}`}
         edgeTypes={edgeTypes} nodeTypes={nodeTypes} connectionMode="loose"
         fitView deleteKeyCode={['Backspace', 'Delete']}
@@ -193,9 +266,24 @@ export default function TopologyCanvas({
           nodeColor="var(--minimap-node)" maskColor="var(--minimap-mask)" />
         <Controls />
         <PacketEnvelope trip={trip} onDone={onTripDone} />
-        {notice && <Panel position="top-center"><div className="map-notice">{notice}</div></Panel>}
+        <Panel position="top-center" className="top-dock">
+          {paletteOpen && <DevicePalette onAdd={(type) => addDevice(type)} />}
+          <button type="button" className={`palette-toggle nodrag nopan${paletteOpen ? ' open' : ''}`}
+            onClick={togglePalette} title={paletteOpen ? 'Hide the devices' : 'Show the devices to add'}
+            aria-label={paletteOpen ? 'Hide the devices' : 'Show the devices to add'} aria-expanded={paletteOpen}>
+            <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+              <path d="M5 9l7 7 7-7" fill="none" stroke="currentColor" strokeWidth="2.6"
+                strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+          </button>
+          {notice && <div className="map-notice">{notice}</div>}
+        </Panel>
       </ReactFlow>
       {tooltip}
+      {menu && (
+        <DeviceMenu menu={menu} onClose={closeMenu} onDelete={deleteDevice}
+          onEdit={() => navigate(`/devices?edit=${menu.id}`)} />
+      )}
     </div>
   )
 }

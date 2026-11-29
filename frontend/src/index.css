@@ -162,3 +162,43 @@ pre.config {
 .status-dot { width: 14px; height: 14px; border-radius: 50%; background: var(--muted); }
 .status-dot.online { background: #22c55e; box-shadow: 0 0 8px rgba(34, 197, 94, .7); }
 .status-dot.offline { background: #ef4444; box-shadow: 0 0 8px rgba(239, 68, 68, .7); }
+
+/* device bar on the topology map (V opens / closes it) */
+.top-dock { display: flex; flex-direction: column; align-items: center; gap: 6px; margin-top: 8px; }
+.device-palette {
+  display: flex; gap: 4px; padding: 6px; border-radius: 12px;
+  background: var(--panel); border: 1px solid var(--border); box-shadow: 0 6px 20px rgba(2, 6, 23, .3);
+}
+.palette-item {
+  display: flex; flex-direction: column; align-items: center; gap: 2px; width: 78px; padding: 6px 4px 5px;
+  background: transparent; border: 1px solid transparent; border-radius: 9px; cursor: grab;
+  font-size: 12px; color: var(--text);
+}
+.palette-item:hover { background: var(--panel-2); border-color: var(--border); }
+.palette-item:active { cursor: grabbing; }
+.palette-item:focus-visible, .palette-toggle:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.palette-toggle {
+  display: grid; place-items: center; width: 44px; height: 22px; padding: 0;
+  background: var(--panel); border: 1px solid var(--border); border-radius: 0 0 10px 10px;
+  color: var(--accent); cursor: pointer;
+}
+.palette-toggle:hover { background: var(--panel-2); }
+.palette-toggle svg { transition: transform .2s; }
+.palette-toggle.open svg { transform: rotate(180deg); }
+
+/* right-click menu of a device on the topology map */
+.device-menu {
+  position: fixed; z-index: 55; min-width: 190px; max-width: 260px; padding: 4px;
+  background: var(--panel); border: 1px solid var(--border); border-radius: 10px;
+  box-shadow: 0 10px 30px rgba(2, 6, 23, .35); font-size: 13px;
+}
+.device-menu-title { padding: 6px 10px 4px; font-weight: 700; color: var(--muted); font-size: 12px; }
+.device-menu > button {
+  display: block; width: 100%; text-align: left; padding: 7px 10px;
+  background: transparent; border: 0; border-radius: 7px;
+}
+.device-menu > button:hover, .device-menu > button:focus-visible { background: var(--panel-2); outline: none; }
+.device-menu .danger { color: var(--red); }
+.device-menu-ask { padding: 4px 10px 6px; }
+.device-menu .row button { padding: 5px 10px; font-size: 13px; }
+.device-menu .danger-solid { background: var(--red); border-color: var(--red); color: #fff; font-weight: 600; }

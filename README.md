@@ -85,9 +85,10 @@ npm run dev
 
 Add a PC to the example network and let the platform configure it.
 
-1. **Devices → + Add device** – Name `PC5`, Hostname `PC5`, Type `PC`, **Save**.
-2. **Network Topology** – drag a cable from a free dot on top of `Switch2` to a dot of `PC5`
-   (a new device appears in the middle of the map). The app asks *Trunk link?*: choose **Cancel** (access).
+1. **Network Topology** – press **V** at the top of the map and drag a **PC** onto the map, next to `Switch2`.
+   It is called `PC` and has no hostname yet: double-click it, set Name `PC5` and Hostname `PC5`, **Save**.
+2. **Network Topology** – drag a cable from a free dot on top of `Switch2` to a dot of `PC5`.
+   The app asks *Trunk link?*: choose **Cancel** (access).
 3. **Smart Auto Config** – choose **OSPF + BGP** and press **🏠 Configure local networks + DHCP**.
    `PC5` gets an address in `192.168.1.0/24`, with gateway `192.168.1.1`.
 4. **Network Topology** – under the map, in **Packet test**, choose Source `PC5`, Destination `PC1.1`, press **Send**.
@@ -104,7 +105,7 @@ To start from a small network (R1, SW1, PC1, PC2) or an empty one instead, set `
 | Page | What you can do |
 |---|---|
 | **Dashboard** | Number of devices, online / offline, VLANs · all addresses (*Network Addressing*) · recent activity |
-| **Network Topology** | Draw the network · Packet test · Ping test |
+| **Network Topology** | Draw the network · add devices from the device bar · Packet test · Ping test |
 | **Devices** | Add, edit, delete and search devices · **Ping** (online / offline) · **Config** (generated IOS) · **DHCP** (address for a PC) |
 | **Smart Auto Config** | Configure the whole network with one button |
 | **Manual Config** | Configure one router or switch yourself |
@@ -117,14 +118,18 @@ The **☀️ Light / 🌙 Dark** button at the top changes the theme.
 
 | Action | Result |
 |---|---|
+| **V** at the top of the map | opens or closes the device bar |
+| Drag a device from the bar onto the map (or click it) | adds it there, named after its type (`Router`, `PC` …), without a hostname |
 | Drag a device | moves it |
 | Drag from dot to dot | adds a cable |
 | Rest the mouse on a device for 1 second | shows its interfaces, link, VLAN and IP |
 | Double-click a device | opens *Edit device* |
+| Right-click a device | **Edit**, or **Delete** (it asks first; its cables are deleted too) |
 | Double-click a cable (or its ✕) | deletes it |
 | **Hide / Show Interfaces** | hides or shows the port names on the cables |
 
 Blue cable = **access**, orange cable = **trunk**. A cable between routers and / or switches is always access.
+Give a new device a hostname before you copy its configuration: IOS needs one.
 
 ![Device information on the map](documentation/screenshots/device-info.png)
 
@@ -336,7 +341,7 @@ backend/
 frontend/src/
   pages/                Login, Register, Dashboard, Topology, Devices,
                         SmartConfiguration, ManualConfiguration, Logs
-  components/           TopologyCanvas, DeviceNode, ConnectionLine, DeviceTooltip,
+  components/           TopologyCanvas, DevicePalette, DeviceMenu, DeviceNode, ConnectionLine, DeviceTooltip,
                         PacketTest, PacketEnvelope, PingTest, DeviceForm,
                         DeviceTable, ThemeToggle, …
   services/api.js       all calls to the backend
@@ -455,5 +460,5 @@ This is a thesis prototype for a lab, **not for production**:
 ## 14. Limitations and future work
 
 - Smart Auto Config does not send its configuration to devices; use copy and paste, or Manual Config over SSH.
-- Packet test and Ping test do not check VLANs or routing protocols.
+- Packet test and Ping test will also check VLANs and the routing protocols (OSPF / BGP).
 - Not included yet: ACL editor, advanced STP, RIP, configuration backup and restore, user roles, live monitoring.
