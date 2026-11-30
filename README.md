@@ -7,7 +7,6 @@ Draw a Cisco network in the browser, press one button, and get the complete
 OSPF / BGP and NAT. Then test it with an animated packet, without any lab.
 
 Built as a master's thesis with Python / FastAPI, React, Jinja2, Netmiko and Ansible.
-This repository is the **MVP** (minimum viable product) of the thesis.
 
 ![Network topology with a packet on its way](documentation/screenshots/topology.png)
 
@@ -459,6 +458,6 @@ This is a thesis prototype for a lab, **not for production**:
 
 ## 14. Limitations and future work
 
-- Smart Auto Config does not send its configuration to devices; use copy and paste, or Manual Config over SSH.
-- Packet test and Ping test will also check VLANs and the routing protocols (OSPF / BGP).
+- Automatic troubleshooting: when the Packet test or Ping test fails, the platform will show the cause (e.g. a missing gateway, a wrong subnet or a missing cable) and suggest the fix.
+- Automatic device discovery, and comparing the saved configuration with what is really on the device.
 - Not included yet: ACL editor, advanced STP, RIP, configuration backup and restore, user roles, live monitoring.

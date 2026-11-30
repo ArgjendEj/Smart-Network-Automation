@@ -1,4 +1,4 @@
-"""Monitoring module (MVP): reachability + ping.
+"""Monitoring module: reachability + ping.
 
 Two kinds of check:
   * ping_from_server  -> ICMP from the host running the backend to a device

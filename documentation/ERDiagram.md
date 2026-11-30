@@ -1,4 +1,4 @@
-# ER Diagram — MVP (7 tables)
+# ER Diagram (7 tables)
 
 Render this with any Mermaid viewer (VS Code "Markdown Preview Mermaid", mermaid.live,
 GitHub) and export to `ERDiagram.png` for the thesis.

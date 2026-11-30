@@ -30,7 +30,7 @@ async def lifespan(_: FastAPI):
     yield
 
 
-app = FastAPI(title="Smart Network Automation Platform — MVP", version="1.0.0", lifespan=lifespan)
+app = FastAPI(title="Smart Network Automation Platform", version="1.0.0", lifespan=lifespan)
 
 app.add_middleware(
     CORSMiddleware,

@@ -7,7 +7,6 @@ Cisco IOS** për çdo router dhe switch: adresat, VLAN-et, DHCP, OSPF / BGP dhe 
 Pastaj testoje me një paketë të animuar, pa pasur nevojë për lab.
 
 E ndërtuar si temë masteri me Python / FastAPI, React, Jinja2, Netmiko dhe Ansible.
-Ky repo është **MVP-ja** (versioni minimal funksional) i temës.
 
 ![Topologjia e rrjetit me një paketë në rrugë](documentation/screenshots/topology.png)
 
@@ -137,7 +136,7 @@ Jepi pajisjes së re një hostname para se ta kopjosh konfigurimin e saj: IOS e 
 
 | Ngjyra | Kuptimi |
 |---|---|
-| 🟢 Jeshile | gateway i LAN-it ose adresë menaxhimi |
+| 🟢 Gjelbert | gateway i LAN-it ose adresë menaxhimi |
 | 🟠 Portokalli | lidhje router-router, ose çdo adresë e Klasës A (`10.x.x.x`) |
 | 🔵 E kaltër | adresa e një PC-je, telefoni, printeri ose serveri |
 
@@ -459,6 +458,6 @@ Ky është prototip i temës për lab, **jo për prodhim**:
 
 ## 14. Kufizimet dhe puna e ardhshme
 
-- Smart Auto Config nuk e dërgon konfigurimin te pajisjet; përdor kopjo dhe ngjit, ose Manual Config me SSH.
-- Packet test dhe Ping test do të kontrollojnë edhe VLAN-et dhe protokollet e routing-ut (OSPF / BGP).
+- Troubleshooting automatik: kur Packet test ose Ping test dështon, platforma do ta tregojë shkakun (p.sh. gateway që mungon, subnet i gabuar ose kabllo që mungon) dhe do të propozojë rregullimin.
+- Zbulim automatik i pajisjeve dhe krahasim i konfigurimit të ruajtur me atë që është realisht në pajisje.
 - Ende nuk përfshihen: editor ACL, STP i avancuar, RIP, backup dhe restore i konfigurimit, role përdoruesish, monitorim i drejtpërdrejtë.

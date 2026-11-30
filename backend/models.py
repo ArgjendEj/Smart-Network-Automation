@@ -1,4 +1,4 @@
-"""Database models — MVP: 7 tables (Users, Devices, Connections, VLANs,
+"""Database models — 7 tables (Users, Devices, Connections, VLANs,
 Interfaces, Routing, Logs)."""
 from datetime import datetime
 
@@ -31,7 +31,7 @@ class User(Base):
     id = Column(Integer, primary_key=True, index=True)
     username = Column(String(64), unique=True, nullable=False, index=True)
     hashed_password = Column(String(255), nullable=False)
-    role = Column(String(16), default="admin", nullable=False)  # MVP: single role
+    role = Column(String(16), default="admin", nullable=False)  # single role
     created_at = Column(DateTime, default=datetime.utcnow)
 
 
@@ -119,7 +119,7 @@ class Routing(Base):
 
     id = Column(Integer, primary_key=True, index=True)
     device_id = Column(Integer, ForeignKey("devices.id", ondelete="CASCADE"), nullable=False)
-    protocol = Column(String(16), default="ospf")   # MVP: ospf (static allowed)
+    protocol = Column(String(16), default="ospf")   # ospf / bgp (static allowed)
     process_id = Column(Integer, default=1)
     area = Column(String(16), default="0")
     networks = Column(Text)   # JSON list of "network wildcard area"
