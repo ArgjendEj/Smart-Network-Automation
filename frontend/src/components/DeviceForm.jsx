@@ -48,7 +48,10 @@ export default function DeviceForm({ initial, onSave, onCancel }) {
 
   return (
     <form className="card" onSubmit={submit} style={{ maxWidth: 560 }}>
-      <h3 style={{ marginTop: 0 }}>{initial?.id ? 'Edit device' : 'Add device'}</h3>
+      <div className="row" style={{ justifyContent: 'space-between', marginBottom: 12 }}>
+        <h3 style={{ margin: 0 }}>{initial?.id ? 'Edit device' : 'Add device'}</h3>
+        <button type="button" onClick={onCancel}>Close</button>
+      </div>
       <div className="grid" style={{ gridTemplateColumns: '1fr 1fr' }}>
         <div className="field"><label className="muted">Name</label>
           <input required value={form.name} onChange={set('name')} /></div>

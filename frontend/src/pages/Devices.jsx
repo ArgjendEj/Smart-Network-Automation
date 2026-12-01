@@ -19,8 +19,8 @@ export default function Devices() {
     setMsgText(text); setMsgStatus(status); setMsgDevice(device)
   }
 
-  // Config / DHCP open below the table: bring the panel into view on every click
-  const panels = { config: useRef(null), dhcp: useRef(null) }
+  // Config / DHCP open below the table, Edit above it: bring it into view on every click
+  const panels = { config: useRef(null), dhcp: useRef(null), edit: useRef(null) }
   const [jump, setJump] = useState(null)   // a new { to } each time
   useEffect(() => {
     if (jump) panels[jump.to].current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
@@ -117,13 +117,15 @@ export default function Devices() {
       )}
 
       {editing && (
-        <DeviceForm initial={editing.id ? editing : null}
-          onSave={save} onCancel={() => setEditing(null)} />
+        <div ref={panels.edit} style={{ scrollMarginTop: 16 }}>
+          <DeviceForm initial={editing.id ? editing : null}
+            onSave={save} onCancel={() => setEditing(null)} />
+        </div>
       )}
 
       <div className="card">
         <DeviceTable devices={devices} filter={filter}
-          onEdit={setEditing} onDelete={remove} onPing={ping}
+          onEdit={(d) => { setEditing(d); setJump({ to: 'edit' }) }} onDelete={remove} onPing={ping}
           onConfig={showConfig} onDhcp={openDhcp} />
       </div>
 

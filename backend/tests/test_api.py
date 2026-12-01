@@ -944,9 +944,10 @@ def test_vlan_ids_for_three_digit_networks():
     h = _auth()
     r = _device(h, "RVLAN1", "router")
     client.put(f"/api/devices/{r['id']}", headers=h, json={"extra_ips": [
-        {"interface": "GigabitEthernet0/1", "address": "192.168.150.1/24"},
-        {"interface": "GigabitEthernet0/2", "address": "192.168.100.1/24"}]})
-    for n in ("SVLAN1", "SVLAN2"):
+        {"interface": "GigabitEthernet0/1", "address": "192.168.10.1/24"},
+        {"interface": "GigabitEthernet0/2", "address": "192.168.250.1/24"},
+        {"interface": "GigabitEthernet0/3", "address": "192.168.100.1/24"}]})
+    for n in ("SVLAN1", "SVLAN2", "SVLAN4"):
         client.post("/api/topology/connections", headers=h, json={
             "a_device_id": r["id"], "b_device_id": _device(h, n, "switch")["id"]})
 
@@ -956,8 +957,9 @@ def test_vlan_ids_for_three_digit_networks():
 
     res = client.post("/api/smart-config/auto", json={"scope": "lan"}, headers=h).json()
     got = vlans()
-    assert got["192.168.150.0/24"] == 150
-    # 100 already belongs to another LAN in this database -> the x10 number is used
+    assert got["192.168.250.0/24"] == 250
+    # 100 already belongs to 192.168.10.0 (10 x 10) -> the x10 number is used
+    assert got["192.168.10.0/24"] == 100
     assert got["192.168.100.0/24"] == 1000
     by_net = {l["network"]: l["vlan_id"] for s in res["segments"] for l in s["lan"]}
     assert 100 in by_net.values() and len(set(by_net.values())) == len(by_net)

@@ -190,6 +190,27 @@ def update_device(db: Session, device: Device, data: DeviceUpdate) -> Device:
 
 
 def delete_device(db: Session, device: Device) -> None:
+    if device.device_type == "router":
+        # the other end of each router-to-router link (same /30) loses its IP too,
+        # so an address that pointed at the deleted router does not stay behind
+        links = []
+        for i in db.query(Interface).filter(Interface.device_id == device.id).all():
+            try:
+                net = ipaddress.ip_network(f"{i.ip_address}/{i.subnet_mask}", strict=False)
+            except ValueError:
+                continue
+            if net.prefixlen >= 30:
+                links.append(net)
+        if links:
+            routers = {d.id for d in db.query(Device).filter(Device.device_type == "router").all()}
+            for i in db.query(Interface).filter(Interface.device_id != device.id).all():
+                if i.device_id not in routers or not (i.ip_address and i.subnet_mask):
+                    continue
+                try:
+                    if any(ipaddress.ip_address(i.ip_address) in n for n in links):
+                        db.delete(i)
+                except ValueError:
+                    continue
     db.query(Connection).filter(
         (Connection.a_device_id == device.id) | (Connection.b_device_id == device.id)
     ).delete(synchronize_session=False)

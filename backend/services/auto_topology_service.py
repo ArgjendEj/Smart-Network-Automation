@@ -16,7 +16,7 @@ import json
 from sqlalchemy.orm import Session
 
 from models import ENDPOINT_TYPES, Connection, Device, Interface, Routing, Vlan
-from services.device_service import MANUAL_CONFIG_DESC, is_hand_typed
+from services.device_service import MANUAL_CONFIG_DESC, MANUAL_DESC, is_hand_typed
 from services.config_generator import generate_auto_router_config, generate_auto_switch_config
 from services.logging_service import write_log
 from services.smart_config_service import ROUTER_IFACE_POOL, _IfaceAllocator, _sync_connection
@@ -25,9 +25,19 @@ from services.topology_service import port_name
 
 # local networks come out of 192.168.0.0/16 ; router-to-router links out of 10.0.0.0/8
 def _lan_pools():
+    """New switches get 192.168.3.0 (VLAN 30), then 192.168.30.0 (VLAN 300),
+    192.168.4.0 (VLAN 40), 192.168.40.0 (VLAN 400) ... ; a subnet (or its VLAN)
+    that is already taken is skipped by the caller."""
     base = int(ipaddress.ip_address("192.168.0.0"))
-    for i in range(1, 256):
-        yield ipaddress.ip_network((base + i * 256, 24))
+    order = []
+    for n in range(1, 26):
+        order += [n, n * 10]
+    order += [x for x in range(1, 256) if x not in order]
+    seen = set()
+    for x in order:
+        if x not in seen:
+            seen.add(x)
+            yield ipaddress.ip_network((base + x * 256, 24))
 
 
 def _wan_pools():
@@ -374,6 +384,41 @@ def run(
         lan_vlan_id[key] = vid
         return vid
     used_lan_nets: set[str] = set()
+    # LANs every router already has (typed by hand or from an earlier run) are
+    # taken before any new switch gets a subnet, so a new switch on R1 never
+    # gets a subnet (and so a VLAN) that R2 already uses
+    for (did, _), i in existing_ip.items():
+        dev = devices.get(did)
+        if dev is None or dev.device_type != "router":
+            continue
+        try:
+            net = ipaddress.ip_network(f"{i.ip_address}/{i.subnet_mask}", strict=False)
+        except ValueError:
+            continue
+        if not (str(i.ip_address).startswith("10.") and net.prefixlen >= 30):
+            used_lan_nets.add(str(net))
+    for r in routers:
+        if r.mgmt_ip and not r.mgmt_ip.startswith("10."):
+            try:
+                used_lan_nets.add(str(ipaddress.ip_network(f"{r.mgmt_ip}/24", strict=False)))
+            except ValueError:
+                pass
+    def _vlan_number(n) -> int | None:
+        if str(n.network_address).startswith("192.168.") and n.prefixlen == 24:
+            x = n.network_address.packed[2]
+            return x if x >= 100 else x * 10 or 10
+        return None
+    taken_vlans = {_vlan_number(ipaddress.ip_network(n)) for n in used_lan_nets} - {None}
+
+    def _vlan_taken(n) -> bool:
+        """A new subnet is skipped when its VLAN number already belongs to
+        another LAN (192.168.15.0 -> 150 while 192.168.150.0 exists)."""
+        v = _vlan_number(n)
+        if v in taken_vlans:
+            return True
+        if v is not None:
+            taken_vlans.add(v)
+        return False
     done_wan: set[int] = set()   # connection ids already turned into a WAN link
     done_lan: set[tuple[int, int]] = set()
     mgmt_used: set[int] = set()   # routers whose mgmt_ip is already placed on a LAN
@@ -506,7 +551,7 @@ def run(
                         net, gw = mgmt      # admin-typed router mgmt IP -> LAN gateway
                     else:
                         net = next(lan_pool)
-                        while str(net) in used_lan_nets:
+                        while str(net) in used_lan_nets or _vlan_taken(net):
                             net = next(lan_pool)
                         gw = str(list(net.hosts())[0])
                 used_lan_nets.add(str(net))
@@ -635,6 +680,13 @@ def run(
     dhcp_relay_ip = _server_ip_for("DHCP")
 
     # ---- generate + persist (only the requested scope is rewritten) --------
+    db.flush()
+    cabled_ports: set[tuple[int, str]] = set()   # (device id, port) that has a cable
+    for c in db.query(Connection).all():
+        if c.a_interface:
+            cabled_ports.add((c.a_device_id, c.a_interface))
+        if c.b_interface:
+            cabled_ports.add((c.b_device_id, c.b_interface))
     results = []
     for r in routers:
         lans = router_lans[r.id] if do_lan else _db_lans(db, r.id)
@@ -661,7 +713,16 @@ def run(
         for i in db.query(Interface).filter(Interface.device_id == r.id).all():
             desc = (i.description or "")
             if is_hand_typed(desc) and i.name not in recreated_names:
-                continue  # hand-typed interface IP not (yet) used by a link - keep it
+                # a 10.x router-link IP typed under Devices -> Edit whose port has
+                # no cable any more (e.g. the other router was deleted) is removed
+                # when the router links are configured; everything else is kept
+                orphan_link = (
+                    do_wan and desc.lower() == MANUAL_DESC
+                    and str(i.ip_address or "").startswith("10.")
+                    and (r.id, i.name) not in cabled_ports
+                )
+                if not orphan_link:
+                    continue  # hand-typed interface IP not (yet) used by a link - keep it
             if keep_prefix and desc.startswith(keep_prefix):
                 continue  # keep the other scope's interfaces untouched
             db.delete(i)
