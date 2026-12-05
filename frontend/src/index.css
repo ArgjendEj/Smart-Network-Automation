@@ -19,26 +19,28 @@
   --minimap-mask: rgba(240, 240, 240, .6);
 }
 
-/* same roles, darker hues so coloured text stays readable on white */
+/* soft blue palette (#F7FBFC, #D6E6F2, #B9D7EA, #769FCD), easy on the eyes;
+   #769FCD fills the main buttons (dark text on it), a darker blue is used for
+   links and coloured text so they stay readable on these blues */
 :root[data-theme='light'] {
-  --bg: #f1f5f9;
-  --panel: #ffffff;
-  --panel-2: #e8eef5;
-  --border: #cbd5e1;
-  --text: #0f172a;
-  --muted: #475569;
-  --accent: #0369a1;
-  --accent-2: #0369a1;
+  --bg: #d6e6f2;
+  --panel: #f7fbfc;
+  --panel-2: #b9d7ea;
+  --border: #9fc0dc;
+  --text: #14213d;
+  --muted: #3b4c6b;
+  --accent: #2c5a94;
+  --accent-2: #769fcd;
   --green: #166534;
   --red: #b91c1c;
-  --amber: #c2410c;
-  --cable-access: #0284c7;
+  --amber: #a83a07;
+  --cable-access: #2457b3;
   --cable-trunk: #ea580c;
-  --on-accent: #ffffff;
-  --code-bg: #f8fafc;
-  --grid-dot: #b6c2d1;
-  --minimap-node: #64748b;
-  --minimap-mask: rgba(148, 163, 184, .35);
+  --on-accent: #14213d;
+  --code-bg: #f7fbfc;
+  --grid-dot: #9fc0dc;
+  --minimap-node: #769fcd;
+  --minimap-mask: rgba(118, 159, 205, .2);
 }
 
 * { box-sizing: border-box; }
